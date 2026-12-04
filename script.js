@@ -1,26 +1,10 @@
 "use strict";
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const videos = document.querySelectorAll('.lazy-video');
-const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-  entries.forEach(({target: video, isIntersecting}) => {
-    if (!isIntersecting) { video.pause(); return; }
-    if (reduceMotion) return;
-    if (!video.querySelector('source')) {
-      const source = document.createElement('source');
-      source.src = video.dataset.src; source.type = 'video/mp4';
-      video.appendChild(source); video.load();
-    }
-    video.play().catch(() => {});
-  });
-}, {rootMargin:'150px 0px',threshold:0.01}) : null;
-videos.forEach(v => {if(observer) observer.observe(v); else if(!reduceMotion){const src=document.createElement('source');src.src=v.dataset.src;src.type='video/mp4';v.append(src);v.load();v.play().catch(()=>{});}});
-if (reduceMotion) document.querySelectorAll('video').forEach(v => {v.pause();v.removeAttribute('autoplay');});
-const heroVideo = document.querySelector('.autoplay-video');
-if (heroVideo && !reduceMotion && observer) {
-  const heroObserver = new IntersectionObserver(entries => entries.forEach(({isIntersecting}) => {
-    if(isIntersecting) heroVideo.play().catch(()=>{}); else heroVideo.pause();
-  }),{threshold:0.05}); heroObserver.observe(heroVideo);
-}
+const slides=[...document.querySelectorAll('.hero-slide')], dots=[...document.querySelectorAll('.slide-dot')], toggle=document.querySelector('.slide-toggle');
+const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let current=0, timer=null, paused=motion.matches;
+function showSlide(i){current=i;slides.forEach((s,j)=>{s.classList.toggle('is-active',i===j);s.setAttribute('aria-hidden',String(i!==j));});dots.forEach((d,j)=>d.setAttribute('aria-pressed',String(i===j)));}
+function schedule(){clearInterval(timer);timer=null;if(!paused&&!document.hidden)timer=setInterval(()=>showSlide((current+1)%slides.length),4000);toggle.textContent=paused?'▶':'Ⅱ';toggle.setAttribute('aria-label',paused?'自動切替を再開':'自動切替を停止');}
+dots.forEach((d,i)=>d.addEventListener('click',()=>{showSlide(i);schedule();}));toggle.addEventListener('click',()=>{paused=!paused;schedule();});document.addEventListener('visibilitychange',schedule);motion.addEventListener?.('change',e=>{paused=e.matches;schedule();});showSlide(0);schedule();
 const dialog=document.getElementById('demoDialog');
 const title=document.getElementById('dialogTitle');
 const description=document.getElementById('dialogText');
