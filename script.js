@@ -33,3 +33,12 @@ finish.addEventListener('click',()=>{
 });
 dialog.addEventListener('close',()=>{finished=false;finish.textContent='デモを完了する →';lastTrigger?.focus();});
 dialog.addEventListener('click',e=>{if(e.target===dialog)closeDemo();});
+
+// Load and play scene videos only when visible.
+const sceneVideos=[...document.querySelectorAll('.scene-video')];
+function syncVideo(v,visible){if(visible&&!motion.matches&&!document.hidden){if(!v.getAttribute('src'))v.src=v.dataset.src;v.muted=true;v.play().catch(()=>{v.controls=true;});}else v.pause();}
+const visibleVideos=new Set();
+if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)visibleVideos.add(e.target);else visibleVideos.delete(e.target);syncVideo(e.target,e.isIntersecting);});},{threshold:0.2});sceneVideos.forEach(v=>observer.observe(v));}else{sceneVideos.forEach(v=>{v.src=v.dataset.src;v.controls=true;});}
+document.addEventListener('visibilitychange',()=>sceneVideos.forEach(v=>syncVideo(v,visibleVideos.has(v))));
+motion.addEventListener?.('change',()=>sceneVideos.forEach(v=>{syncVideo(v,visibleVideos.has(v));if(motion.matches){if(!v.getAttribute('src'))v.src=v.dataset.src;v.controls=true;}}));
+if(motion.matches)sceneVideos.forEach(v=>{v.src=v.dataset.src;v.controls=true;});
